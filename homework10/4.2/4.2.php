@@ -23,6 +23,8 @@
     $skill_border_your = '';
     $skill_icon_your = '';
     $showSkillsYour = false;
+    $your_final_roll = array();
+    $opp_final_roll = array();
     
     $skill_type_opp = 'skill-1';
     $skill_affinity_opp = 'wrath';
@@ -60,7 +62,6 @@
         }
         return '';
     }
-    
     if (isset($_POST['submit_skill'])) {
         $coin_type = isset($_POST['coin_type']) ? $_POST['coin_type'] : 'regular';
         
@@ -85,7 +86,7 @@
         
         if (isset($_FILES['skill_icon_opp']) && $_FILES['skill_icon_opp']['error'] == 0) {
             $uploadedFile = $_FILES['skill_icon_opp']['tmp_name'];
-            if (is_uploaded_file($uploadedFile)) {
+            if (is_uploaded_file($uploadedFile) ) {
                 $imageData = file_get_contents($uploadedFile);
                 $imageType = $_FILES['skill_icon_opp']['type'];
                 $skill_icon_opp = 'data:' . $imageType . ';base64,' . base64_encode($imageData);
@@ -132,8 +133,10 @@
                 if ($roll <= $your_chance) {
                     $your_coins[$i] = "heads";
                     $your_final_coin_power += $your_coin_power;
+                    $your_final_roll[] = $your_coin_power;
                 } else {
                     $your_coins[$i] = "tails";
+                    $your_final_roll[] = 0;
                 }
             }
 
@@ -142,13 +145,15 @@
                 if ($roll <= $opp_chance) {
                     $opp_coins[$i] = "heads";
                     $opp_final_coin_power += $opp_coin_power;
+                    $opp_final_roll[] = $opp_coin_power;
                 } else {
                     $opp_coins[$i] = "tails";
+                    $opp_final_roll[] = 0;
                 }
             }
 
-            $your_final_power = $your_base_power + $your_final_coin_power;
-            $opp_final_power = $opp_base_power + $opp_final_coin_power;
+            // $your_final_power = $your_base_power + $your_final_coin_power;
+            // $opp_final_power = $opp_base_power + $opp_final_coin_power;
             
             switch($coin_type) {
                 case "unbreakable": 
@@ -350,7 +355,7 @@
                                 </svg>
                             </div>
                             <div class='coin-power'>+<?= $your_coin_power ?></div>
-                            <div class="final-power"><?= $your_final_power ?></div>
+                            <div class="final-power"><?= $your_base_power ?></div>
                             <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://w3.org">
                             <defs>
                               <filter id="thick-stroke">
@@ -447,7 +452,7 @@
                                 </svg>
                             </div>
                             <div class='coin-power'>+<?= $opp_coin_power ?></div>
-                            <div class="final-power opp"><?= $opp_final_power ?></div>
+                            <div class="final-power opp"><?= $opp_base_power ?></div>
                             <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://w3.org">
                             <defs>
                               <filter id="thick-stroke">
@@ -504,8 +509,8 @@
             "images/coin-tails.png"
         ];
         let finalPower = document.querySelectorAll('.final-power');
-        let yourFinalPower = <?= $your_final_power ?>;
-        let opponentFinalPower = <?= $opp_final_power ?>;
+        let yourFinalPower = <?= json_encode($your_final_roll); ?>;
+        let opponentFinalPower = <?= json_encode($opp_final_roll); ?>;
         switch(coinType) {
             case "unbreakable": headsTails = [
                     "images/unbreakable-coin-heads.png",
@@ -524,7 +529,7 @@
                 "images/coin-tails.png"
             ];
         }
-        coin.forEach((img) => {
+        coin.forEach((img, index) => {
             img.addEventListener('animationend', () => {
                 const result = img.dataset.result;
                 if (result === "heads") {
@@ -537,7 +542,7 @@
             });
             const coinId = parseInt(img.id) || 0;
             setInterval(() => {
-                img.classList.add('toss');    
+                img.classList.add('toss');
             }, 500 + coinId * 600);
         });
     </script>

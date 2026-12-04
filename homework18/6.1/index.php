@@ -1,7 +1,7 @@
 <?php
 $path      = "poems-html";
 $poemsPath = "poems";
-if (! is_dir($path)) {
+if (!is_dir($path)) {
     mkdir($path);
 }
 if (is_dir($poemsPath)) {                      // якщо існує папка "poems"
