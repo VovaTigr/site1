@@ -152,8 +152,8 @@
                 }
             }
 
-            // $your_final_power = $your_base_power + $your_final_coin_power;
-            // $opp_final_power = $opp_base_power + $opp_final_coin_power;
+            $your_final_power = $your_base_power + $your_final_coin_power;
+            $opp_final_power = $opp_base_power + $opp_final_coin_power;
             
             switch($coin_type) {
                 case "unbreakable": 
@@ -268,12 +268,12 @@
                 0 0 2px rgba(255, 255, 255, 0.4);
             filter: url(#thick-stroke);
             z-index: 3;
-            left: <?php echo $your_final_power >= 20 ? "27%" : "30%" ?>;
+            left: <?php echo $your_base_power >= 20 ? "26%" : "30%" ?>;
             transform: translate(0, -57%);
             letter-spacing: -4px;
         }
         .final-power.opp {
-             left: <?php echo $opp_final_power >= 20 ? "27%" : "30%" ?>;
+            left: <?php echo $opp_base_power >= 20 ? "26%" : "30%" ?>;
         }
         .coin-power {
             position: absolute;
@@ -326,7 +326,7 @@
                     <input type="number" name="your_coin_power" value="<?php echo $default_coin_power ?>">
                 </div>
                 <div class="form-group">
-                    <label>Set your skill's coin count</label><br>
+                    <label>Set your skill's coin count (only less than 9)</label><br>
                     <input type="number" name="your_coin_count" value="<?php echo $default_coin_count ?>">
                 </div>
                 <div class="form-group">
@@ -355,7 +355,7 @@
                                 </svg>
                             </div>
                             <div class='coin-power'>+<?= $your_coin_power ?></div>
-                            <div class="final-power"><?= $your_base_power ?></div>
+                            <div class="final-power your"><?= $your_base_power ?></div>
                             <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://w3.org">
                             <defs>
                               <filter id="thick-stroke">
@@ -503,48 +503,90 @@
     </form>
     <script>
         const coinType = '<?= $coin_type; ?>';
-        const coin = document.querySelectorAll(".coin");
         let headsTails = [
             "images/coin-heads.png",
             "images/coin-tails.png"
         ];
-        let finalPower = document.querySelectorAll('.final-power');
-        let yourFinalPower = <?= json_encode($your_final_roll); ?>;
-        let opponentFinalPower = <?= json_encode($opp_final_roll); ?>;
-        switch(coinType) {
-            case "unbreakable": headsTails = [
+        const yourFinalPower = <?= json_encode($your_final_roll); ?>;
+        const opponentFinalPower = <?= json_encode($opp_final_roll); ?>;
+
+        switch (coinType) {
+            case "unbreakable":
+                headsTails = [
                     "images/unbreakable-coin-heads.png",
                     "images/unbreakable-coin-tails.png"
-                ]; break
-            case 'excision': headsTails = [
+                ];
+                break;
+            case "excision":
+                headsTails = [
                     "images/excision-coin-heads.png",
                     "images/excision-coin-tails.png"
-                ]; break
-            case 'erase': headsTails = [
+                ];
+                break;
+            case "erase":
+                headsTails = [
                     "images/erase-coin-heads.png",
                     "images/erase-coin-tails.png"
-                ]; break
-            default: headsTails = [
-                "images/coin-heads.png",
-                "images/coin-tails.png"
-            ];
+                ];
+                break;
+            default:
+                headsTails = [
+                    "images/coin-heads.png",
+                    "images/coin-tails.png"
+                ];
         }
-        coin.forEach((img, index) => {
-            img.addEventListener('animationend', () => {
-                const result = img.dataset.result;
-                if (result === "heads") {
-                    img.src = headsTails[0];
-                    img.alt = "heads";
-                } else if (result === "tails") {
-                    img.src = headsTails[1];
-                    img.alt = "tails";
-                }
+
+        const sides = document.querySelectorAll('.side');
+
+        function setupSide(sideEl, finalPowerElSelector, powerArray) {
+            if (!sideEl) return;
+
+            const coins = sideEl.querySelectorAll('.coin');
+            const skillBorder = sideEl.querySelector('.skill-border');
+            const skillIcon = sideEl.querySelector('.skill-icon');
+            const finalPowerEl = sideEl.querySelector(finalPowerElSelector) || sideEl.querySelector('.final-power');
+
+            if (!finalPowerEl || coins.length === 0) return;
+
+            let runningPower = parseInt(finalPowerEl.textContent, 10);
+            if (Number.isNaN(runningPower)) runningPower = 0;
+
+            const done = Array(coins.length).fill(false);
+
+            coins.forEach((coin, i) => {
+                coin.addEventListener('animationend', () => {
+                    const result = coin.dataset.result;
+                    if (result === 'heads') {
+                        coin.src = headsTails[0];
+                        coin.alt = 'heads';
+                    } else if (result === 'tails') {
+                        coin.src = headsTails[1];
+                        coin.alt = 'tails';
+                    }
+
+                    coin.classList.remove('toss');
+
+                    if (!done[i]) {
+                        const delta = Number(powerArray[i] ?? 0);
+                        runningPower += delta;
+                        finalPowerEl.textContent = String(runningPower);
+                        done[i] = true;
+                    }
+                });
+
+                setTimeout(() => {
+                    coin.classList.remove('toss');
+                    coin.classList.add('toss');
+                }, 500 + i * 600);
             });
-            const coinId = parseInt(img.id) || 0;
-            setInterval(() => {
-                img.classList.add('toss');
-            }, 500 + coinId * 600);
-        });
+        }
+
+        if (sides.length >= 2) {
+            setupSide(sides[0], '.final-power.your', yourFinalPower);
+            setupSide(sides[1], '.final-power.opp', opponentFinalPower);
+        } else if (sides.length === 1) {
+            setupSide(sides[0], '.final-power', yourFinalPower);
+        }
     </script>
 </body>
 </html>
